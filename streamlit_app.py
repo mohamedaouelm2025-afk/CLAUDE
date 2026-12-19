@@ -69,14 +69,17 @@ st.markdown(
         border-color: #dce2e8 !important; border-radius: 8px !important;
       }
 
-      /* let the animated canvas show through */
-      [data-testid="stAppViewContainer"], .stApp, [data-testid="stMain"], .main { background: transparent !important; }
-      .stApp { position: relative; z-index: 1; }
+      /* let the animated canvas (z-index -1) show through */
+      html { background: #ffffff !important; }
+      body, [data-testid="stAppViewContainer"], .stApp, [data-testid="stMain"], .main { background: transparent !important; }
       [data-testid="stElementContainer"]:has(iframe[height="0"]) { position: absolute; height: 0; margin: 0; overflow: hidden; }
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+# Set to False to turn the animated background off.
+ANIMATED_BG = True
 
 BG_JS = """
 <script>
@@ -84,7 +87,7 @@ BG_JS = """
   var P = window.parent, D = P.document;
   if (D.getElementById('wtc-bg')) return;
   var cv = D.createElement('canvas'); cv.id = 'wtc-bg';
-  cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;';
+  cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;';
   D.body.appendChild(cv);
   var ctx = cv.getContext('2d'), dpr = Math.min(P.devicePixelRatio || 1, 2);
   var W, H, pts = [], mouse = { x: -9999, y: -9999 };
@@ -129,7 +132,8 @@ BG_JS = """
 """
 import streamlit.components.v1 as components  # noqa: E402
 
-components.html(BG_JS, height=0)
+if ANIMATED_BG:
+    components.html(BG_JS, height=0)
 
 if "lang" not in st.session_state:
     st.session_state["lang"] = "en"
