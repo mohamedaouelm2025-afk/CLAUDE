@@ -1527,9 +1527,10 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dr
   function fit(){ try { var f = window.frameElement; if (!f) return;
     var hh = Math.ceil(document.querySelector(".wrap").getBoundingClientRect().height) + 24;
     if (Math.abs((f.clientHeight||0) - hh) > 2) { f.style.height = hh + "px"; f.setAttribute("height", hh);
-      var d = window.parent.document, st = d.getElementById("map-fit");
-      if (!st) { st = d.createElement("style"); st.id = "map-fit"; d.head.appendChild(st); }
-      st.textContent = '[data-testid="stElementContainer"]:has(> iframe){height:' + hh + 'px !important}'; } } catch (e) {} }
+      /* Resize only THIS frame's own Streamlit container. A page-wide rule would also hit the
+         other (hidden) iframes and leave a blank band above the title. */
+      var box = f.closest('[data-testid="stElementContainer"]');
+      if (box) { box.style.setProperty("height", hh + "px", "important"); box.style.setProperty("flex", "0 0 " + hh + "px", "important"); } } } catch (e) {} }
   new ResizeObserver(fit).observe(document.querySelector(".wrap")); window.addEventListener("load", fit); setTimeout(fit, 600);
 })();
 </script>

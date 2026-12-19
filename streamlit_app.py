@@ -73,8 +73,17 @@ st.markdown(
       html { background: #ffffff !important; }
       body, [data-testid="stAppViewContainer"], .stApp, [data-testid="stMain"], .main { background: transparent !important; }
       iframe { background: #ffffff; }
-      [data-testid="stElementContainer"]:has(iframe[height="0"]) { position: absolute !important; height: 0 !important; width: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; pointer-events: none !important; }
-      iframe[height="0"] { position: absolute; width: 0; height: 0; border: 0; }
+      /* The helper frame that runs the background animation must never take up space.
+         It is matched by its own script id (newer Streamlit versions no longer put a
+         height="0" attribute on it), and taken out of the layout flow so that it adds
+         neither height nor a flex gap above the title. */
+      [data-testid="stElementContainer"]:has(iframe[srcdoc*="wtc-bg-js"]),
+      [data-testid="stElementContainer"]:has(iframe[height="0"]) {
+        position: absolute !important; width: 0 !important; height: 0 !important; min-height: 0 !important;
+        flex: 0 0 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important;
+        visibility: hidden !important; pointer-events: none !important;
+      }
+      iframe[srcdoc*="wtc-bg-js"], iframe[height="0"] { position: absolute; width: 0; height: 0; border: 0; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -141,10 +150,17 @@ BG_JS = """
 })();
 </script>
 """
-import streamlit.components.v1 as components  # noqa: E402
 
-if ANIMATED_BG:
-    components.html(BG_JS, height=0)
+
+def run_hidden_script(html: str) -> None:
+    """Run a script in a helper frame that is hidden by the CSS above."""
+    if hasattr(st, "iframe"):
+        st.iframe(html, height=1)
+    else:  # older Streamlit
+        import streamlit.components.v1 as components
+
+        components.html(html, height=0)
+
 
 if "lang" not in st.session_state:
     st.session_state["lang"] = "en"
@@ -169,3 +185,8 @@ try:
 except Exception as exc:
     st.error("World Trade Currents could not start.")
     st.exception(exc)
+
+# Emitted last on purpose: even if a future Streamlit version stopped honouring the
+# CSS that hides it, the helper frame could never push the page content down.
+if ANIMATED_BG:
+    run_hidden_script(BG_JS)
