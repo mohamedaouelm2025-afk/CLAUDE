@@ -2,5 +2,5 @@
 from datetime import date
 
 APP_NAME = "World Trade Currents"
-COPYRIGHT_HOLDER = "Mohamed Aouel"
+COPYRIGHT_HOLDER = "MA"
 COPYRIGHT_YEAR = date.today().year
