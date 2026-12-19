@@ -68,6 +68,7 @@ st.markdown(
       div[data-testid="stVerticalBlockBorderWrapper"] {
         border-color: #dce2e8 !important; border-radius: 8px !important;
       }
+
     </style>
     """,
     unsafe_allow_html=True,
