@@ -73,7 +73,8 @@ st.markdown(
       html { background: #ffffff !important; }
       body, [data-testid="stAppViewContainer"], .stApp, [data-testid="stMain"], .main { background: transparent !important; }
       iframe { background: #ffffff; }
-      [data-testid="stElementContainer"]:has(iframe[height="0"]) { position: absolute; height: 0; margin: 0; overflow: hidden; }
+      [data-testid="stElementContainer"]:has(iframe[height="0"]) { position: absolute !important; height: 0 !important; width: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; pointer-events: none !important; }
+      iframe[height="0"] { position: absolute; width: 0; height: 0; border: 0; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -87,6 +88,7 @@ BG_JS = """
 (function () {
   var P = window.parent, D = P.document;
   if (D.getElementById('wtc-bg-js')) return;
+  if (P.matchMedia && P.matchMedia('(max-width: 900px), (pointer: coarse)').matches) return; // no animation on phones
   // The animation code is injected into the PARENT page so it keeps running
   // after Streamlit replaces this small helper frame on every rerun.
   var code = '(' + function () {
