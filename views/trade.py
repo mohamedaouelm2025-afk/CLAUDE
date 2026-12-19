@@ -6,7 +6,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from lib.config import APP_NAME, COPYRIGHT_HOLDER, COPYRIGHT_YEAR
+from lib.config import APP_NAME
 from lib.events_fr import COUNTRIES_FR, EVENTS_FR
 from lib.i18n import lang
 from lib.theme import BAR, PALETTE, style
@@ -355,7 +355,15 @@ with tab_sanc:
         st.plotly_chart(wf, width="stretch", key=f"wd_{e['id']}_{lang()}")
 
 st.markdown(
-    f"<div style='text-align:center;color:#778392;font-size:12px;padding:22px 0 6px'>"
-    f"© {COPYRIGHT_YEAR} {COPYRIGHT_HOLDER} · {APP_NAME}</div>",
+    """
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+      .sig { text-align: center; padding: 28px 0 8px; }
+      .sig .rule { width: 90px; height: 2px; background: #1B4A7A; border-radius: 2px; margin: 0 auto 6px; }
+      .sig .mark { font-family: 'Great Vibes', 'Brush Script MT', cursive; font-size: 54px; line-height: 1;
+        color: #1B4A7A; letter-spacing: 2px; }
+    </style>
+    <div class="sig"><div class="rule"></div><div class="mark">MA</div></div>
+    """,
     unsafe_allow_html=True,
 )
