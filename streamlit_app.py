@@ -72,6 +72,7 @@ st.markdown(
       /* let the animated canvas (z-index -1) show through */
       html { background: #ffffff !important; }
       body, [data-testid="stAppViewContainer"], .stApp, [data-testid="stMain"], .main { background: transparent !important; }
+      iframe { background: #ffffff; }
       [data-testid="stElementContainer"]:has(iframe[height="0"]) { position: absolute; height: 0; margin: 0; overflow: hidden; }
     </style>
     """,
@@ -85,48 +86,56 @@ BG_JS = """
 <script>
 (function () {
   var P = window.parent, D = P.document;
-  if (D.getElementById('wtc-bg')) return;
-  var cv = D.createElement('canvas'); cv.id = 'wtc-bg';
-  cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;';
-  D.body.appendChild(cv);
-  var ctx = cv.getContext('2d'), dpr = Math.min(P.devicePixelRatio || 1, 2);
-  var W, H, pts = [], mouse = { x: -9999, y: -9999 };
-  var RGB = '27,74,122';
-  function resize() {
-    W = P.innerWidth; H = P.innerHeight;
-    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var n = Math.max(45, Math.min(130, Math.round(W * H / 15000)));
-    while (pts.length < n) pts.push({ x: Math.random() * W, y: Math.random() * H,
-      vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: 1.4 + Math.random() * 1.6 });
-    pts.length = n;
-  }
-  P.addEventListener('resize', resize); resize();
-  P.addEventListener('mousemove', function (e) { mouse.x = e.clientX; mouse.y = e.clientY; });
-  D.addEventListener('mouseleave', function () { mouse.x = mouse.y = -9999; });
-  function frame() {
-    ctx.clearRect(0, 0, W, H);
-    var g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 260);
-    g.addColorStop(0, 'rgba(' + RGB + ',.07)'); g.addColorStop(1, 'rgba(' + RGB + ',0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    for (var i = 0; i < pts.length; i++) {
-      var a = pts[i];
-      var dx = a.x - mouse.x, dy = a.y - mouse.y, d = Math.sqrt(dx * dx + dy * dy);
-      if (d < 150 && d > 0) { var f = (150 - d) / 150; a.x += dx / d * f * 2.2; a.y += dy / d * f * 2.2; }
-      a.x += a.vx; a.y += a.vy;
-      if (a.x < -10) a.x = W + 10; else if (a.x > W + 10) a.x = -10;
-      if (a.y < -10) a.y = H + 10; else if (a.y > H + 10) a.y = -10;
-      for (var j = i + 1; j < pts.length; j++) {
-        var b = pts[j], ex = a.x - b.x, ey = a.y - b.y, e2 = ex * ex + ey * ey;
-        if (e2 < 14400) { ctx.strokeStyle = 'rgba(' + RGB + ',' + (0.16 * (1 - Math.sqrt(e2) / 120)).toFixed(3) + ')';
-          ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-      }
-      if (d < 190) { ctx.strokeStyle = 'rgba(' + RGB + ',' + (0.35 * (1 - d / 190)).toFixed(3) + ')';
-        ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke(); }
-      ctx.fillStyle = 'rgba(' + RGB + ',.45)'; ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 6.2832); ctx.fill();
+  if (D.getElementById('wtc-bg-js')) return;
+  // The animation code is injected into the PARENT page so it keeps running
+  // after Streamlit replaces this small helper frame on every rerun.
+  var code = '(' + function () {
+    var D = document, P = window;
+    var cv = D.createElement('canvas'); cv.id = 'wtc-bg';
+    cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;';
+    D.body.appendChild(cv);
+    var ctx = cv.getContext('2d'), dpr = Math.min(P.devicePixelRatio || 1, 2);
+    var W, H, pts = [], mouse = { x: -9999, y: -9999 }, RGB = '27,74,122';
+    function resize() {
+      W = P.innerWidth; H = P.innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.max(45, Math.min(120, Math.round(W * H / 16000)));
+      while (pts.length < n) pts.push({ x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: 1.3 + Math.random() * 1.4 });
+      pts.length = n;
     }
-    P.requestAnimationFrame(frame);
-  }
-  frame();
+    P.addEventListener('resize', resize); resize();
+    P.addEventListener('mousemove', function (e) { mouse.x = e.clientX; mouse.y = e.clientY; });
+    D.addEventListener('mouseleave', function () { mouse.x = mouse.y = -9999; });
+    function frame() {
+      ctx.clearRect(0, 0, W, H);
+      var g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 260);
+      g.addColorStop(0, 'rgba(' + RGB + ',.07)'); g.addColorStop(1, 'rgba(' + RGB + ',0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      for (var i = 0; i < pts.length; i++) {
+        var a = pts[i], dx = a.x - mouse.x, dy = a.y - mouse.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 150 && d > 0) { var f = (150 - d) / 150; a.x += dx / d * f * 2.2; a.y += dy / d * f * 2.2; }
+        a.x += a.vx; a.y += a.vy;
+        if (a.x < -10) a.x = W + 10; else if (a.x > W + 10) a.x = -10;
+        if (a.y < -10) a.y = H + 10; else if (a.y > H + 10) a.y = -10;
+        for (var j = i + 1; j < pts.length; j++) {
+          var b = pts[j], ex = a.x - b.x, ey = a.y - b.y, e2 = ex * ex + ey * ey;
+          if (e2 < 14400) {
+            ctx.strokeStyle = 'rgba(' + RGB + ',' + (0.14 * (1 - Math.sqrt(e2) / 120)).toFixed(3) + ')';
+            ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+        if (d < 190) {
+          ctx.strokeStyle = 'rgba(' + RGB + ',' + (0.32 * (1 - d / 190)).toFixed(3) + ')';
+          ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(' + RGB + ',.4)'; ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 6.2832); ctx.fill();
+      }
+      P.requestAnimationFrame(frame);
+    }
+    frame();
+  }.toString() + ')();';
+  var s = D.createElement('script'); s.id = 'wtc-bg-js'; s.text = code; D.head.appendChild(s);
 })();
 </script>
 """
