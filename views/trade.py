@@ -31,7 +31,7 @@ with lang_col:
         st.session_state["lang"] = new_lang
 with head:
     st.title(APP_NAME, anchor=False)
-    st.markdown(f"<div class='subtitle'>{tx('International economics 2026', 'Économie internationale 2026')}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='subtitle'>{tx('International economics 2026', 'Commerce international 2026')}</div>", unsafe_allow_html=True)
 
 st.markdown("<div class='hdr-rule'><span></span></div>", unsafe_allow_html=True)
 
